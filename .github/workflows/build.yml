@@ -13,6 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Extract project
+        run: |
+          unzip -o Kodi-Cast-Fold6-V2-OneUpload.zip -d source
+          ls -la source
+          test -f source/settings.gradle
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -20,7 +26,6 @@ jobs:
 
       - name: Check Android SDK
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
           test -d "$ANDROID_HOME/build-tools/35.0.0"
 
@@ -29,20 +34,23 @@ jobs:
           gradle-version: '8.9'
 
       - name: Test HTTP streaming
+        working-directory: source
         run: |
           javac -d /tmp/kodicast-tests app/src/main/java/com/kodicast/mobile/MediaServer.java tests/MediaServerTest.java
           java -cp /tmp/kodicast-tests com.kodicast.mobile.MediaServerTest
 
       - name: Test web media detection
+        working-directory: source
         run: |
           javac -d /tmp/kodicast-tests app/src/main/java/com/kodicast/mobile/WebMedia.java tests/WebMediaTest.java
           java -cp /tmp/kodicast-tests com.kodicast.mobile.WebMediaTest
 
       - name: Build APK
+        working-directory: source
         run: gradle --no-daemon :app:assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
           name: Kodi-Cast-Fold6-V2-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: source/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

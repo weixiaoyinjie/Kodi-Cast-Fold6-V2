@@ -1,31 +1,46 @@
+
 name: Build Kodi Cast V2 APK
+
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Check Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Test HTTP file streaming
+
+      - name: Test HTTP streaming
         run: |
           javac -d /tmp/kodicast-tests app/src/main/java/com/kodicast/mobile/MediaServer.java tests/MediaServerTest.java
           java -cp /tmp/kodicast-tests com.kodicast.mobile.MediaServerTest
-      - name: Test web media detection and Kodi headers
+
+      - name: Test web media detection
         run: |
           javac -d /tmp/kodicast-tests app/src/main/java/com/kodicast/mobile/WebMedia.java tests/WebMediaTest.java
           java -cp /tmp/kodicast-tests com.kodicast.mobile.WebMediaTest
-      - run: gradle --no-daemon :app:assembleDebug
+
+      - name: Build APK
+        run: gradle --no-daemon :app:assembleDebug
+
       - uses: actions/upload-artifact@v4
         with:
           name: Kodi-Cast-Fold6-V2-APK
